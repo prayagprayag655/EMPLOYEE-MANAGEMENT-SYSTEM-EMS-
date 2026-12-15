@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Monitoring{% endblock %}
+{% block page_title %}Monitoring{% endblock %}
+{% block page_subtitle %}Real-time health of the EMS application{% endblock %}
+
+{% block content %}
+
+<!-- ---------- PAGE HEAD ---------- -->
+<div class="page-head">
+    <div>
+        <h3 class="mb-0">Application Monitoring</h3>
+        <p>Live status of servers, database and application logs</p>
+    </div>
+    <button class="btn btn-soft-primary ms-auto" onclick="window.location.reload()">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+    </button>
+</div>
+
+<!-- ---------- STAT CARDS ---------- -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3 col-xl">
+        <div class="stat-card">
+            <div class="icon bg-soft-success"><i class="bi bi-hdd-network-fill"></i></div>
+            <h3>{{ stats.app_status }}</h3>
+            <p>Application Status</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 col-xl">
+        <div class="stat-card">
+            <div class="icon bg-soft-primary"><i class="bi bi-database-fill"></i></div>
+            <h3>{{ stats.db_status }}</h3>
+            <p>Database Status</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 col-xl">
+        <div class="stat-card">
+            <div class="icon bg-soft-info"><i class="bi bi-plug-fill"></i></div>
+            <h3>{{ stats.api_status }}</h3>
+            <p>API Health</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 col-xl">
+        <div class="stat-card">
+            <div class="icon bg-soft-success"><i class="bi bi-clock-history"></i></div>
+            <h3>{{ stats.uptime }}</h3>
+            <p>Uptime</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 col-xl">
+        <div class="stat-card">
+            <div class="icon bg-soft-warning"><i class="bi bi-speedometer"></i></div>
+            <h3>{{ stats.response_time }}</h3>
+            <p>Avg Response Time</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 col-xl">
+        <div class="stat-card">
+            <div class="icon bg-soft-danger"><i class="bi bi-bug-fill"></i></div>
+            <h3>{{ stats.error_count }}</h3>
+            <p>Errors</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 col-xl">
+        <div class="stat-card">
+            <div class="icon bg-soft-warning"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <h3>{{ stats.warning_count }}</h3>
+            <p>Warnings</p>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- DATABASE + HEALTH COMPONENTS ---------- -->
+<div class="row g-3 mb-4">
+    <!-- LEFT: Database connection -->
+    <div class="col-lg-6">
+        <div class="content-card h-100">
+            <div class="card-head">
+                <div>
+                    <h5>Database Connection Status</h5>
+                    <p>MySQL server details</p>
+                </div>
+                <!-- Connected pill: green when connected -->
+                <span class="badge-soft {{ 'badge-approved' if db_status.connected else 'badge-inactive' }} ms-auto">
+                    <i class="bi bi-{{ 'check-circle' if db_status.connected else 'x-circle' }} me-1"></i>
+                    {{ 'Connected' if db_status.connected else 'Disconnected' }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Host</span><span class="fw-semibold">{{ db_status.host }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Port</span><span class="fw-semibold">{{ db_status.port }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Database</span><span class="fw-semibold">{{ db_status.database }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">MySQL Version</span><span class="fw-semibold">{{ db_status.version }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Tables</span><span class="fw-semibold">{{ db_status.tables }}</span>
+                </div>
+                <div class="pt-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Connection Pool Usage</span>
+                        <span class="fw-semibold">{{ db_status.pool_used }}%</span>
+                    </div>
+                    <div class="progress-thin">
+                        <div class="progress-bar bg-primary" style="width: {{ db_status.pool_used }}%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Health components -->
+    <div class="col-lg-6">
+        <div class="content-card h-100">
+            <div class="card-head">
+                <div>
+                    <h5>Application Health Components</h5>
+                    <p>Status of each core service</p>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center py-2 border-bottom">
+                    <i class="bi bi-globe2 me-3 fs-5 text-primary"></i>
+                    <div class="flex-grow-1">
+                        <strong>Web Server</strong>
+                        <div class="text-muted small">Serving HTML pages and static assets</div>
+                    </div>
+                    <span class="badge-soft badge-approved">Healthy</span>
+                </div>
+                <div class="d-flex align-items-center py-2 border-bottom">
+                    <i class="bi bi-cpu me-3 fs-5 text-primary"></i>
+                    <div class="flex-grow-1">
+                        <strong>Flask Backend API</strong>
+                        <div class="text-muted small">Handles business logic and routes</div>
+                    </div>
+                    <span class="badge-soft badge-approved">Healthy</span>
+                </div>
+                <div class="d-flex align-items-center py-2 border-bottom">
+                    <i class="bi bi-database me-3 fs-5 text-primary"></i>
+                    <div class="flex-grow-1">
+                        <strong>MySQL Database</strong>
+                        <div class="text-muted small">Primary data store</div>
+                    </div>
+                    <span class="badge-soft {{ 'badge-approved' if db_status.connected else 'badge-inactive' }}">
+                        {{ 'Healthy' if db_status.connected else 'Down' }}
+                    </span>
+                </div>
+                <div class="d-flex align-items-center py-2">
+                    <i class="bi bi-file-earmark-spreadsheet me-3 fs-5 text-primary"></i>
+                    <div class="flex-grow-1">
+                        <strong>Excel Service</strong>
+                        <div class="text-muted small">Builds Excel report exports</div>
+                    </div>
+                    <span class="badge-soft badge-approved">Ready</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- APPLICATION LOGS ---------- -->
+<div class="content-card">
+    <div class="card-head">
+        <div>
+            <h5>Application Logs</h5>
+            <p>Recent log entries from the server</p>
+        </div>
+        <!-- Filter bar: level select + search -->
+        <div class="ms-auto d-flex flex-wrap gap-2">
+            <select id="levelFilter" class="form-select" style="max-width:170px;" onchange="filterLogs()">
+                <option value="">All Levels</option>
+                <option>INFO</option>
+                <option>WARNING</option>
+                <option>ERROR</option>
+            </select>
+            <input type="text" id="logSearch" class="form-control" style="max-width:220px;"
+                   placeholder="Search logs..." onkeyup="filterLogs()">
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="table-ems" id="mainTable">
+            <thead>
+                <tr><th>Timestamp</th><th>Level</th><th>Module</th><th>Message</th></tr>
+            </thead>
+            <tbody>
+                {% for l in logs %}
+                <tr data-level="{{ l.level }}">
+                    <td class="text-nowrap">{{ l.time }}</td>
+                    <td>
+                        {% set lbadge = {'INFO':'badge-approved','WARNING':'badge-pending','ERROR':'badge-inactive'} %}
+                        <span class="badge-soft {{ lbadge.get(l.level, 'badge-open') }}">{{ l.level }}</span>
+                    </td>
+                    <td>{{ l.module }}</td>
+                    <td class="log-row">{{ l.message }}</td>
+                </tr>
+                {% endfor %}
+                <tr id="mainTable-empty" style="display:none">
+                    <td colspan="4" class="text-center text-muted py-4">No records found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ---------- RECENT APPLICATION ERRORS ---------- -->
+<div class="content-card">
+    <div class="card-head">
+        <div>
+            <h5>Recent Application Errors</h5>
+            <p>Only ERROR entries shown in time order</p>
+        </div>
+    </div>
+    <div class="card-body">
+        <ul class="timeline">
+            {% for l in logs %}
+                {% if l.level == 'ERROR' %}
+                <li>
+                    <div class="fw-semibold">{{ l.message }}</div>
+                    <small class="text-muted">{{ l.time }} &middot; {{ l.module }}</small>
+                </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Filter the log table by level select and search box.
+    function filterLogs() {
+        var q     = document.getElementById('logSearch').value.toLowerCase().trim();
+        var level = document.getElementById('levelFilter').value;
+
+        var rows = document.querySelectorAll('#mainTable tbody tr[data-level]');
+        var visible = 0;
+        rows.forEach(function (row) {
+            var okSearch = row.innerText.toLowerCase().includes(q);
+            var okLevel  = !level || row.dataset.level === level;
+            var show = okSearch && okLevel;
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        document.getElementById('mainTable-empty').style.display = visible === 0 ? 'block' : 'none';
+    }
+</script>
+{% endblock %}

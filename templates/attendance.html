@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block page_subtitle %}Daily attendance records{% endblock %}
+
+{% block content %}
+{% set total = attendance|length %}
+{% set present = attendance|selectattr('status','equalto','Present')|list|length %}
+{% set absent = attendance|selectattr('status','equalto','Absent')|list|length %}
+{% set halfday = attendance|selectattr('status','equalto','Half Day')|list|length %}
+{% set wfh = attendance|selectattr('status','equalto','Work From Home')|list|length %}
+
+<!-- ---------- PAGE HEAD ---------- -->
+<div class="page-head">
+    <div>
+        <h3>Attendance</h3>
+        <p>Track daily check-in and check-out of employees</p>
+    </div>
+    <!-- Opens the "Mark Attendance" modal -->
+    <button class="btn btn-primary ms-auto" data-bs-toggle="modal" data-bs-target="#markAttendanceModal">
+        <i class="bi bi-calendar-plus me-1"></i> Mark Attendance
+    </button>
+</div>
+
+<!-- ---------- STAT CARDS (counts by status) ---------- -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-success"><i class="bi bi-person-check-fill"></i></div>
+            <h3>{{ present }}</h3>
+            <p>Present</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-danger"><i class="bi bi-person-dash-fill"></i></div>
+            <h3>{{ absent }}</h3>
+            <p>Absent</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-warning"><i class="bi bi-clock-history"></i></div>
+            <h3>{{ halfday }}</h3>
+            <p>Half Day</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-info"><i class="bi bi-house-fill"></i></div>
+            <h3>{{ wfh }}</h3>
+            <p>Work From Home</p>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- MAIN TABLE CARD ---------- -->
+<div class="content-card">
+    <div class="card-head">
+        <div>
+            <h5>Attendance Records</h5>
+            <p>All daily attendance entries</p>
+        </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-12 col-md-5">
+                <input type="text" class="form-control" placeholder="Search employee..."
+                       onkeyup="tableSearch(this, 'mainTable')">
+            </div>
+            <div class="col-6 col-md-3">
+                <!-- Date filter (inline JS) -->
+                <input type="date" id="attDate" class="form-control" onchange="filterAttendance()">
+            </div>
+            <div class="col-6 col-md-3">
+                <!-- Status filter (inline JS) -->
+                <select id="attStatus" class="form-select" onchange="filterAttendance()">
+                    <option value="All">All Status</option>
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Half Day">Half Day</option>
+                    <option value="Work From Home">Work From Home</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-1 d-grid">
+                <button class="btn btn-soft-primary" onclick="resetAttendanceFilters()" title="Reset filters">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-scroll">
+        <table class="table-ems" id="mainTable">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in attendance %}
+                <tr data-date="{{ a.date }}" data-status="{{ a.status }}">
+                    <td>
+                        <div class="cell-user">
+                            <div class="av">{{ a.emp_name[:2]|upper }}</div>
+                            <div class="info"><strong>{{ a.emp_name }}</strong><small>{{ a.emp_code }}</small></div>
+                        </div>
+                    </td>
+                    <td>{{ a.department }}</td>
+                    <td>{{ a.date }}</td>
+                    <td>
+                        {% set badge = {'Present':'badge-present','Absent':'badge-absent','Half Day':'badge-halfday','Work From Home':'badge-wfh'} %}
+                        <span class="badge-soft {{ badge.get(a.status, 'badge-wfh') }}">{{ a.status }}</span>
+                    </td>
+                    <td>{{ a.check_in }}</td>
+                    <td>{{ a.check_out }}</td>
+                    <td>
+                        <!-- Edit -> tips the user to re-mark the day in the modal -->
+                        <button class="btn btn-icon btn-soft-primary" title="Edit"
+                                onclick="showToast('Use Mark Attendance to change this day\\'s entry', 'info')">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <!-- Delete -> DELETE API call -->
+                        <button class="btn btn-icon btn-outline-danger ms-1" title="Delete"
+                                onclick="deleteRecord('/api/attendance/{{ a.id }}', '{{ a.emp_name }}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+                <!-- Empty state row -->
+                <tr id="mainTable-empty" style="display:none"><td colspan="7" class="text-center text-muted py-4">No records found</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ---------- MONTHLY ATTENDANCE REPORT ---------- -->
+<div class="content-card">
+    <div class="card-head">
+        <div>
+            <h5>Monthly Attendance Report</h5>
+            <p>Summary of attendance by status</p>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Present -->
+        <div class="d-flex justify-content-between mb-1">
+            <span class="fw-semibold">Present</span>
+            <span class="text-muted">{{ present }} / {{ total }}</span>
+        </div>
+        <div class="progress progress-thin mb-3">
+            <div class="progress-bar bg-success" style="width: {{ (present / total * 100)|round(0) if total else 0 }}%"></div>
+        </div>
+        <!-- Absent -->
+        <div class="d-flex justify-content-between mb-1">
+            <span class="fw-semibold">Absent</span>
+            <span class="text-muted">{{ absent }} / {{ total }}</span>
+        </div>
+        <div class="progress progress-thin mb-3">
+            <div class="progress-bar bg-danger" style="width: {{ (absent / total * 100)|round(0) if total else 0 }}%"></div>
+        </div>
+        <!-- Half Day -->
+        <div class="d-flex justify-content-between mb-1">
+            <span class="fw-semibold">Half Day</span>
+            <span class="text-muted">{{ halfday }} / {{ total }}</span>
+        </div>
+        <div class="progress progress-thin mb-3">
+            <div class="progress-bar bg-warning" style="width: {{ (halfday / total * 100)|round(0) if total else 0 }}%"></div>
+        </div>
+        <!-- Work From Home -->
+        <div class="d-flex justify-content-between mb-1">
+            <span class="fw-semibold">Work From Home</span>
+            <span class="text-muted">{{ wfh }} / {{ total }}</span>
+        </div>
+        <div class="progress progress-thin">
+            <div class="progress-bar bg-info" style="width: {{ (wfh / total * 100)|round(0) if total else 0 }}%"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- MARK ATTENDANCE MODAL ---------- -->
+<div class="modal fade" id="markAttendanceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="/attendance/mark">
+                <div class="modal-header">
+                    <h5 class="modal-title">Mark Attendance</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Employee</label>
+                        <select name="emp_id" class="form-select" required>
+                            <option value="">-- Select employee --</option>
+                            {% for e in employees %}
+                            <option value="{{ e.id }}">{{ e.code }} - {{ e.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-select">
+                            <option>Present</option>
+                            <option>Absent</option>
+                            <option>Half Day</option>
+                            <option>Work From Home</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Check In</label>
+                            <input type="time" name="check_in" class="form-control">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Check Out</label>
+                            <input type="time" name="check_out" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Set the date field to today (simple default)
+document.addEventListener('DOMContentLoaded', function () {
+    var dateInput = document.querySelector('#markAttendanceModal input[type="date"]');
+    if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+});
+
+// Filter rows by Date + Status (inline JS)
+function filterAttendance() {
+    var date = document.getElementById('attDate').value;
+    var status = document.getElementById('attStatus').value;
+    var visible = 0;
+    document.querySelectorAll('#mainTable tbody tr').forEach(function (row) {
+        if (row.id === 'mainTable-empty') return; // skip the empty-state row
+        var okDate = !date || row.getAttribute('data-date') === date;
+        var okStatus = status === 'All' || row.getAttribute('data-status') === status;
+        var ok = okDate && okStatus;
+        row.style.display = ok ? '' : 'none';
+        if (ok) visible++;
+    });
+    // Show empty state when nothing matches
+    document.getElementById('mainTable-empty').style.display = visible === 0 ? 'block' : 'none';
+}
+
+// Reset all filters and the search box
+function resetAttendanceFilters() {
+    document.getElementById('attDate').value = '';
+    document.getElementById('attStatus').value = 'All';
+    document.querySelector('input[placeholder="Search employee..."]').value = '';
+    document.querySelectorAll('#mainTable tbody tr').forEach(function (row) {
+        row.style.display = '';
+    });
+    var empty = document.getElementById('mainTable-empty');
+    if (empty) empty.style.display = 'none';
+}
+</script>
+{% endblock %}

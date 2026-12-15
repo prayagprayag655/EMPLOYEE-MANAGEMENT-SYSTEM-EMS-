@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Employees{% endblock %}
+{% block page_title %}Employees{% endblock %}
+{% block page_subtitle %}Manage all employee records{% endblock %}
+
+{% block content %}
+<!-- ---------- PAGE HEAD ---------- -->
+<div class="page-head">
+    <div>
+        <h3>Employee Directory</h3>
+        <p>Search, filter and manage your organisation's employees</p>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+        <button type="button" class="btn btn-soft-primary" data-bs-toggle="modal" data-bs-target="#excelModal">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Import / Export Excel
+        </button>
+        <a href="/employees/add" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Add Employee
+        </a>
+    </div>
+</div>
+
+<!-- ---------- MINI STAT CARDS ---------- -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-primary"><i class="bi bi-people-fill"></i></div>
+            <h3>{{ employees|length }}</h3>
+            <p>Total Employees</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-success"><i class="bi bi-person-check-fill"></i></div>
+            <h3>{{ employees|selectattr('status', 'equalto', 'Active')|list|length }}</h3>
+            <p>Active Employees</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-danger"><i class="bi bi-person-dash-fill"></i></div>
+            <h3>{{ employees|selectattr('status', 'equalto', 'Inactive')|list|length }}</h3>
+            <p>Inactive Employees</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-info"><i class="bi bi-diagram-3-fill"></i></div>
+            <h3>{{ departments|length - 1 }}</h3>
+            <p>Departments</p>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- FILTER BAR ---------- -->
+<div class="content-card">
+    <div class="card-body">
+        <div class="row g-3">
+            <!-- Search box -->
+            <div class="col-12 col-md-6 col-lg-4">
+                <label class="form-label">Search</label>
+                <input type="text" class="form-control" placeholder="Search by name, code, email..."
+                       onkeyup="tableSearch(this, 'mainTable')">
+            </div>
+            <!-- Department filter -->
+            <div class="col-6 col-md-3 col-lg-3">
+                <label class="form-label">Department</label>
+                <select id="deptFilter" class="form-select" onchange="applyFilters()">
+                    {% for d in departments %}
+                    <option value="{{ d }}">{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- Designation filter -->
+            <div class="col-6 col-md-3 col-lg-3">
+                <label class="form-label">Designation</label>
+                <select id="desigFilter" class="form-select" onchange="applyFilters()">
+                    <option value="All">All</option>
+                    <option value="Software Engineer">Software Engineer</option>
+                    <option value="Senior Developer">Senior Developer</option>
+                    <option value="Team Lead">Team Lead</option>
+                    <option value="HR Manager">HR Manager</option>
+                    <option value="Accountant">Accountant</option>
+                    <option value="QA Analyst">QA Analyst</option>
+                </select>
+            </div>
+            <!-- Status filter -->
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label">Status</label>
+                <select id="statusFilter" class="form-select" onchange="applyFilters()">
+                    <option value="All">All</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- EMPLOYEE TABLE ---------- -->
+<div class="content-card">
+    <div class="card-head">
+        <div>
+            <h5>All Employees</h5>
+            <p>Click the eye icon to view full details</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="table-ems" id="mainTable">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Code</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Phone</th>
+                    <th>Joining Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in employees %}
+                <!-- data-* attributes are read by openEmployee() to fill the modal -->
+                <tr data-department="{{ e.department }}" data-designation="{{ e.designation }}" data-status="{{ e.status }}">
+                    <td>
+                        <div class="cell-user">
+                            <div class="av">{{ e.name[:2]|upper }}</div>
+                            <div class="info">
+                                <strong>{{ e.name }}</strong>
+                                <small>{{ e.email }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ e.code }}</td>
+                    <td>{{ e.department }}</td>
+                    <td>{{ e.designation }}</td>
+                    <td>{{ e.phone }}</td>
+                    <td>{{ e.joining_date }}</td>
+                    <td><span class="badge-soft badge-{{ 'active' if e.status == 'Active' else 'inactive' }}">{{ e.status }}</span></td>
+                    <td class="text-end">
+                        <!-- View -> opens reusable modal -->
+                        <button type="button" class="btn btn-soft-primary btn-icon me-1" title="View"
+                                data-bs-toggle="modal" data-bs-target="#employeeModal"
+                                data-name="{{ e.name }}" data-code="{{ e.code }}" data-email="{{ e.email }}"
+                                data-phone="{{ e.phone }}" data-gender="{{ e.gender }}" data-address="{{ e.address }}"
+                                data-department="{{ e.department }}" data-designation="{{ e.designation }}"
+                                data-joining="{{ e.joining_date }}" data-salary="{{ e.salary }}" data-status="{{ e.status }}"
+                                onclick="openEmployee(this)">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <!-- Edit -> navigate to edit form -->
+                        <a href="/employees/edit/{{ e.id }}" class="btn btn-soft-primary btn-icon me-1" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <!-- Delete -> confirmation modal + DELETE API call -->
+                        <button type="button" class="btn btn-soft-primary btn-icon text-danger" title="Delete"
+                                onclick="deleteRecord('/api/employees/{{ e.id }}', '{{ e.name }}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+                <!-- Empty state row (shown by tableSearch / applyFilters) -->
+                <tr id="mainTable-empty" style="display:none">
+                    <td colspan="8" class="text-center text-muted py-4">No records found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ---------- EMPLOYEE DETAILS MODAL ---------- -->
+<div class="modal fade" id="employeeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title" id="empModalTitle">Employee Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-sm-6"><span class="text-muted small">Name</span><div class="fw-semibold" id="mName">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Employee Code</span><div class="fw-semibold" id="mCode">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Email</span><div class="fw-semibold" id="mEmail">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Phone</span><div class="fw-semibold" id="mPhone">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Gender</span><div class="fw-semibold" id="mGender">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Department</span><div class="fw-semibold" id="mDepartment">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Designation</span><div class="fw-semibold" id="mDesignation">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Joining Date</span><div class="fw-semibold" id="mJoining">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Salary</span><div class="fw-semibold" id="mSalary">-</div></div>
+                    <div class="col-sm-6"><span class="text-muted small">Status</span><div><span class="badge-soft badge-active" id="mStatus">-</span></div></div>
+                    <div class="col-12"><span class="text-muted small">Address</span><div class="fw-semibold" id="mAddress">-</div></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- IMPORT / EXPORT EXCEL MODAL ---------- -->
+<div class="modal fade" id="excelModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title">Excel Import / Export</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="fw-bold">Import employees</h6>
+                <p class="text-muted small mb-2">Upload an .xlsx file that matches the template. Rows with a duplicate employee code are skipped.</p>
+                <form method="POST" action="/employees/import" enctype="multipart/form-data" class="mb-2">
+                    <div class="input-group">
+                        <input type="file" name="file" class="form-control" accept=".xlsx" required>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Import</button>
+                    </div>
+                </form>
+                <a href="/api/employees/template" class="small"><i class="bi bi-download me-1"></i>Download import template (.xlsx)</a>
+                <hr>
+                <h6 class="fw-bold">Export employees</h6>
+                <a href="/api/export-employees" class="btn btn-soft-primary">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Download employee list (.xlsx)
+                </a>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    /* Read data-* attributes from the clicked row's View button and fill the modal */
+    function openEmployee(button) {
+        const d = button.dataset;
+        document.getElementById('empModalTitle').textContent = d.name;
+        document.getElementById('mName').textContent = d.name;
+        document.getElementById('mCode').textContent = d.code;
+        document.getElementById('mEmail').textContent = d.email;
+        document.getElementById('mPhone').textContent = d.phone;
+        document.getElementById('mGender').textContent = d.gender;
+        document.getElementById('mDepartment').textContent = d.department;
+        document.getElementById('mDesignation').textContent = d.designation;
+        document.getElementById('mJoining').textContent = d.joining;
+        document.getElementById('mSalary').textContent = d.salary;
+        document.getElementById('mAddress').textContent = d.address;
+
+        // Status badge colour depends on Active / Inactive
+        const badge = document.getElementById('mStatus');
+        badge.textContent = d.status;
+        badge.className = 'badge-soft ' + (d.status === 'Active' ? 'badge-active' : 'badge-inactive');
+    }
+
+    /* Filter table rows by the Department / Designation / Status dropdowns */
+    function applyFilters() {
+        const dept = document.getElementById('deptFilter').value.toLowerCase();
+        const desig = document.getElementById('desigFilter').value.toLowerCase();
+        const status = document.getElementById('statusFilter').value.toLowerCase();
+
+        const rows = document.querySelectorAll('#mainTable tbody tr');
+        let visible = 0;
+        rows.forEach(row => {
+            if (row.id === 'mainTable-empty') return;   // skip the empty-state row
+            const rDept = (row.dataset.department || '').toLowerCase();
+            const rDesig = (row.dataset.designation || '').toLowerCase();
+            const rStatus = (row.dataset.status || '').toLowerCase();
+
+            const ok = (dept === 'all' || rDept === dept)
+                    && (desig === 'all' || rDesig === desig)
+                    && (status === 'all' || rStatus === status);
+
+            row.style.display = ok ? '' : 'none';
+            if (ok) visible++;
+        });
+
+        // Show empty state when nothing matches
+        document.getElementById('mainTable-empty').style.display = visible === 0 ? 'block' : 'none';
+    }
+</script>
+{% endblock %}

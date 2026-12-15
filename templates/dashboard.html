@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Overview of your organisation{% endblock %}
+
+{% block content %}
+<!-- ---------- STAT CARDS ---------- -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-primary"><i class="bi bi-people-fill"></i></div>
+            <h3>{{ cards.total_employees }}</h3>
+            <p>Total Employees</p>
+            <span class="trend text-success"><i class="bi bi-arrow-up-right"></i> All records</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-success"><i class="bi bi-person-check-fill"></i></div>
+            <h3>{{ cards.active_employees }}</h3>
+            <p>Active Employees</p>
+            <span class="trend text-success"><i class="bi bi-dot"></i> Currently working</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-danger"><i class="bi bi-person-dash-fill"></i></div>
+            <h3>{{ cards.inactive_employees }}</h3>
+            <p>Inactive Employees</p>
+            <span class="trend text-danger"><i class="bi bi-dot"></i> On hold / exited</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-info"><i class="bi bi-diagram-3-fill"></i></div>
+            <h3>{{ cards.total_departments }}</h3>
+            <p>Total Departments</p>
+            <span class="trend text-info"><i class="bi bi-dot"></i> Business units</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-primary"><i class="bi bi-calendar-check-fill"></i></div>
+            <h3>{{ cards.today_attendance }}</h3>
+            <p>Today's Attendance</p>
+            <span class="trend text-muted">Checked in today</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="icon bg-soft-warning"><i class="bi bi-hourglass-split"></i></div>
+            <h3>{{ cards.pending_leaves }}</h3>
+            <p>Pending Leave Requests</p>
+            <span class="trend text-warning">Awaiting approval</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-6">
+        <div class="stat-card">
+            <div class="icon bg-soft-success" style="display:inline-grid;"><i class="bi bi-cash-stack"></i></div>
+            <h3 style="display:inline-block; margin-left:14px;">&#8377; {{ '{:,.0f}'.format(cards.monthly_salary) }}</h3>
+            <p>Monthly Salary Summary (current month)</p>
+            <span class="trend text-success"><i class="bi bi-graph-up-arrow"></i> Payroll processed</span>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- CHARTS ROW 1 ---------- -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="content-card h-100">
+            <div class="card-head">
+                <div>
+                    <h5>Monthly Attendance</h5>
+                    <p>Present vs absent over the last 6 months</p>
+                </div>
+            </div>
+            <div class="card-body"><div class="chart-box"><canvas id="attendanceChart"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="content-card h-100">
+            <div class="card-head">
+                <div>
+                    <h5>Department-wise Employees</h5>
+                    <p>Head count per department</p>
+                </div>
+            </div>
+            <div class="card-body"><div class="chart-box"><canvas id="deptChart"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- CHARTS ROW 2 ---------- -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="content-card h-100">
+            <div class="card-head"><div><h5>Employee Status</h5><p>Active vs inactive</p></div></div>
+            <div class="card-body"><div class="chart-box"><canvas id="statusChart"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="content-card h-100">
+            <div class="card-head"><div><h5>Leave Statistics</h5><p>Leave requests by status</p></div></div>
+            <div class="card-body"><div class="chart-box"><canvas id="leaveChart"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------- RECENT EMPLOYEES ---------- -->
+<div class="content-card">
+    <div class="card-head">
+        <div>
+            <h5>Recently Added Employees</h5>
+            <p>Latest records in the system</p>
+        </div>
+        <a href="/employees" class="btn btn-soft-primary btn-sm ms-auto">View All <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    <div class="table-scroll">
+        <table class="table-ems">
+            <thead>
+                <tr>
+                    <th>Employee</th><th>Code</th><th>Department</th><th>Designation</th><th>Joining Date</th><th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in recent_employees %}
+                <tr>
+                    <td>
+                        <div class="cell-user">
+                            <div class="av">{{ e.name[:2]|upper }}</div>
+                            <div class="info"><strong>{{ e.name }}</strong><small>{{ e.email }}</small></div>
+                        </div>
+                    </td>
+                    <td>{{ e.code }}</td>
+                    <td>{{ e.department }}</td>
+                    <td>{{ e.designation }}</td>
+                    <td>{{ e.joining_date }}</td>
+                    <td><span class="badge-soft badge-{{ 'active' if e.status == 'Active' else 'inactive' }}">{{ e.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Chart data passed from Flask (later replaced by MySQL queries) -->
+<script type="application/json" id="chartData">{{ chart_data | tojson }}</script>
+{% endblock %}

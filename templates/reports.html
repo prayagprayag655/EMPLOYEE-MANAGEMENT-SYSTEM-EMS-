@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block page_subtitle %}Generate and preview organisation reports{% endblock %}
+
+{% block content %}
+
+<!-- ---------- PAGE HEAD: date filters + export ---------- -->
+<div class="page-head">
+    <div>
+        <h3 class="mb-0">Report Management</h3>
+        <p>Select a report type to preview its live results</p>
+    </div>
+    <div class="ms-auto d-flex flex-wrap align-items-end gap-2">
+        <div>
+            <label class="form-label mb-1">From Date</label>
+            <input type="date" class="form-control" id="fromDate">
+        </div>
+        <div>
+            <label class="form-label mb-1">To Date</label>
+            <input type="date" class="form-control" id="toDate">
+        </div>
+        <!-- Exports the currently selected report -->
+        <a href="{{ report.export_url }}" class="btn btn-soft-primary">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export to Excel
+        </a>
+    </div>
+</div>
+
+<!-- ---------- REPORT TYPE SELECTOR CARDS ---------- -->
+<div class="row g-3 mb-4">
+    {% set report_types = [
+        {'key': 'total',       'title': 'Total Employees',          'icon': 'people-fill',         'soft': 'bg-soft-primary'},
+        {'key': 'dept',        'title': 'Department-wise Employees','icon': 'diagram-3-fill',      'soft': 'bg-soft-info'},
+        {'key': 'attendance',  'title': 'Monthly Attendance',       'icon': 'calendar-check-fill', 'soft': 'bg-soft-success'},
+        {'key': 'leave',       'title': 'Employee Leave Records',   'icon': 'calendar-x-fill',     'soft': 'bg-soft-warning'},
+        {'key': 'salary',      'title': 'Salary Reports',           'icon': 'cash-stack',          'soft': 'bg-soft-danger'},
+        {'key': 'joining',     'title': 'Employee Joining Records', 'icon': 'person-plus-fill',    'soft': 'bg-soft-primary'}
+    ] %}
+    {% for r in report_types %}
+    <div class="col-6 col-lg-2">
+        <!-- Each card is a link that loads its own report (?type=...) -->
+        <a href="{{ url_for('pages.reports', type=r.key) }}"
+           class="content-card report-pick mb-0 h-100{{ ' active' if r.key == report.key }}">
+            <div class="card-body text-center">
+                <div class="icon {{ r.soft }} mx-auto mb-2" style="width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:20px;">
+                    <i class="bi bi-{{ r.icon }}"></i>
+                </div>
+                <div class="fw-semibold small">{{ r.title }}</div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ---------- REPORT PREVIEW (generic - renders the selected report) ---------- -->
+<div class="content-card">
+    <div class="card-head">
+        <div>
+            <h5>Report Preview</h5>
+            <p>Selected report: <span class="fw-semibold text-primary">{{ report.title }}</span></p>
+        </div>
+        <div class="ms-auto" style="max-width:260px;">
+            <input type="text" class="form-control" placeholder="Search..."
+                   onkeyup="tableSearch(this,'mainTable')">
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="table-ems" id="mainTable">
+            <thead>
+                <tr>
+                    {% for col in report.columns %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report.rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td>{{ cell }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                <!-- Empty state row (shown by tableSearch when nothing matches) -->
+                <tr id="mainTable-empty" style="display:none">
+                    <td colspan="{{ report.columns|length }}" class="text-center text-muted py-4">No records found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ---------- NOTE ---------- -->
+<p class="text-muted small mb-0">
+    <i class="bi bi-info-circle me-1"></i> All reports are generated live from the MySQL database.
+</p>
+
+{% endblock %}
