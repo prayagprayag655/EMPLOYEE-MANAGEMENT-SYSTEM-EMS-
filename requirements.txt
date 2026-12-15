@@ -1,0 +1,20 @@
+# =============================================================
+#  EMPLOYEE MANAGEMENT SYSTEM (EMS)
+#  requirements.txt  -  Python packages used by this project
+# -------------------------------------------------------------
+#  Install everything with one command:
+#      pip install -r requirements.txt
+# =============================================================
+
+# --- Web framework (backend) ---
+Flask==3.0.3
+
+# --- MySQL database driver ---
+mysql-connector-python==9.1.0
+
+# --- Excel import / export ---
+pandas==2.2.3
+openpyxl==3.1.5
+
+# --- Environment variables (.env file support) ---
+python-dotenv==1.0.1
