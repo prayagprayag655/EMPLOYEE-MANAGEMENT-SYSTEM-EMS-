@@ -1,0 +1,30 @@
+2026-12-15 15:59:15 | INFO    | app        | Starting Employee Management System ...
+2026-12-15 15:59:18 | ERROR   | db         | Could not create database pool: 2003 (HY000): Can't connect to MySQL server on '127.0.0.1:3306' (10061)
+2026-12-15 15:59:18 | WARNING | app        | Could not verify/create admin user yet: Cannot connect to MySQL. Is the database running and is the .env correct?
+2026-12-15 15:59:18 | INFO    | app        | Application is ready.
+2026-12-15 16:01:59 | INFO    | app        | Starting Employee Management System ...
+2026-12-15 16:01:59 | INFO    | db         | Database connection pool created (127.0.0.1:3306/employee_management)
+2026-12-15 16:01:59 | INFO    | app        | Application is ready.
+2026-12-15 16:02:06 | INFO    | app        | Starting Employee Management System ...
+2026-12-15 16:02:06 | INFO    | db         | Database connection pool created (127.0.0.1:3306/employee_management)
+2026-12-15 16:02:06 | INFO    | app        | Application is ready.
+2026-12-15 16:02:09 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:02:17 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:02:31 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:02:44 | INFO    | api        | Exported 12 employees to Excel
+2026-12-15 16:03:29 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:03:52 | INFO    | pages      | Employee updated: Ishita Bose (id=12)
+2026-12-15 16:05:49 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:07:13 | INFO    | app        | Starting Employee Management System ...
+2026-12-15 16:07:14 | INFO    | db         | Database connection pool created (127.0.0.1:3306/employee_management)
+2026-12-15 16:07:14 | INFO    | app        | Application is ready.
+2026-12-15 16:07:47 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:07:57 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:10:47 | INFO    | app        | Starting Employee Management System ...
+2026-12-15 16:10:47 | INFO    | db         | Database connection pool created (127.0.0.1:3306/employee_management)
+2026-12-15 16:10:47 | INFO    | app        | Application is ready.
+2026-12-15 16:11:01 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:11:08 | INFO    | auth       | User 'admin' logged in
+2026-12-15 16:12:26 | INFO    | pages      | Employee updated: Vikram Rao (id=7)
+2026-12-15 16:12:39 | INFO    | pages      | Employee updated: Sahil Kumar (id=11)
+2026-12-15 16:14:03 | INFO    | pages      | Ticket created: TKT-1009 - api returing 500 error
